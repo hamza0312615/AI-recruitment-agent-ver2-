@@ -1,10 +1,15 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 
-const API_KEY = 'AIzaSyDG0biUt79UaUr4e7_YF9WuWR2PE4wi-8k';
 const MODEL_NAME = 'gemini-1.5-flash';
 
-const genAI = new GoogleGenerativeAI(API_KEY);
-const model = genAI.getGenerativeModel({ model: MODEL_NAME });
+const getModel = () => {
+  const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error('Gemini API key is missing. Please set VITE_GEMINI_API_KEY in your .env file.');
+  }
+  const genAI = new GoogleGenerativeAI(apiKey);
+  return genAI.getGenerativeModel({ model: MODEL_NAME });
+};
 
 export const analyzeCV = async (cvText, jobDescription) => {
   const prompt = `
@@ -32,6 +37,7 @@ export const analyzeCV = async (cvText, jobDescription) => {
   `;
 
   try {
+    const model = getModel();
     const result = await model.generateContent(prompt);
     const responseText = result.response.text().trim();
     // Clean up potential markdown formatting around JSON
@@ -81,6 +87,7 @@ export const generateInterviewQuestions = async (cvText, jobRole) => {
   `;
 
   try {
+    const model = getModel();
     const result = await model.generateContent(prompt);
     const responseText = result.response.text().trim();
     const jsonStr = responseText.replace(/```json/gi, '').replace(/```/g, '').trim();
@@ -106,6 +113,7 @@ export const draftEmail = async (candidateName, jobRole, companyName, status, op
   `;
 
   try {
+    const model = getModel();
     const result = await model.generateContent(prompt);
     return result.response.text().trim();
   } catch (error) {
